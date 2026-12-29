@@ -275,6 +275,7 @@
           <ul class="clean" style="margin-top:18px">
             <li>Divisão: 3.150 treino · 168 validação · 168 teste.</li>
             <li>Loss de validação final: 0,87.</li>
+            <li>591 passos: 197 por época (3.150 ÷ 16 = 196,875, arredondado para cima) × 3.</li>
             <li>Nenhum exemplo do conjunto de teste entra no treino.</li>
           </ul>
         </div>
@@ -288,12 +289,13 @@
           <tr><td>Modelo base</td><td>Qwen2.5-7B-Instruct (7,6B parâmetros, Apache 2.0)</td></tr>
           <tr><td>Método</td><td>QLoRA, quantização 4-bit NF4 com dupla quantização, compute em bf16</td></tr>
           <tr><td>Rank · alpha · dropout</td><td><span class="mono">r = 32 · alpha = 64 · dropout 0,05</span></td></tr>
+          <tr><td>Adapter</td><td><span class="mono">80,7M parâmetros (1,06% do base) · ≈161 MB em bf16</span></td></tr>
           <tr><td>Módulos alvo</td><td>todas as projeções lineares (q, k, v, o, gate, up, down)</td></tr>
           <tr><td>Otimizador</td><td><span class="mono">AdamW 8-bit · lr 1e-4 · cosine · warmup 3%</span></td></tr>
           <tr><td>Batch efetivo</td><td><span class="mono">16 (2 × acumulação 8) · sequência máxima 8.192</span></td></tr>
           <tr><td>Épocas · seed</td><td><span class="mono">3 · seed 42</span></td></tr>
           <tr><td>Hardware</td><td>1× A100 80 GB SXM</td></tr>
-          <tr><td>Tempo de treino</td><td><span class="mono">7 h 41 min · 591 passos</span></td></tr>
+          <tr><td>Tempo de treino</td><td><span class="mono">7 h 41 min · 591 passos</span> (197 × 3 épocas; 197 é 3.150 ÷ 16 arredondado para cima, 196,875)</td></tr>
           <tr><td>Custo</td><td>~US$ 18 em instância spot</td></tr>
           <tr><td>Avaliação</td><td>168 tarefas held-out, rubrica de 1 a 5 por dois avaliadores, mais métricas automáticas</td></tr>
           <tr><td>Como o modelo chega ao produto</td><td>O HAY AL1 é servido pelo ambiente de execução e acessado pela Vega via API; cada tarefa carrega a instrução de produto versionada e o perfil de agente escolhido.</td></tr>
@@ -304,7 +306,7 @@
         <div class="card">
           <span class="label">Decisão técnica</span>
           <h3>Por que QLoRA em um 7B</h3>
-          <p>O base em 4-bit NF4 cabe em uma única A100 com sequências de 8.192 tokens e batch efetivo de 16. O adapter é pequeno e aplicável ao modelo quantizado, então a iteração foi barata: menos de oito horas e cerca de US$ 18.</p>
+          <p>O base em 4-bit NF4 cabe em uma única A100 com sequências de 8.192 tokens e batch efetivo de 16. O adapter tem 80,7M parâmetros (1,06% do base) e é aplicável ao modelo quantizado, então a iteração foi barata: menos de oito horas e cerca de US$ 18.</p>
         </div>
         <div class="card">
           <span class="label">Produto</span>
