@@ -105,6 +105,8 @@
   .table th{font-family:var(--mono);font-weight:500;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
   .table td:first-child{color:var(--text);font-weight:500;width:28%}
   .table td.num{font-family:var(--mono);color:var(--sand);white-space:nowrap}
+  .table td.na{color:#c4c4ca;white-space:nowrap}
+  .table td.na::before{content:"– ";color:var(--muted)}
   .table tr:last-child td{border-bottom:0}
   .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .note{color:var(--muted);font-size:13px;margin-top:12px}
@@ -218,23 +220,34 @@
     <div class="wrap">
       <span class="label">02 · Modelo e treinamento</span>
       <h2>Modelo base e treinamento</h2>
-      <p class="sub">A Vega é o produto que conversa com o agente; o modelo de linguagem é uma peça à parte, identificado como <strong>HAY AL1</strong>, criado por Hay Beaumont. A tabela abaixo registra apenas o que está documentado no projeto.</p>
+      <p class="sub">A Vega não foi construída treinando um modelo de linguagem. Ela é um cliente de um <strong>motor de execução externo</strong>, acessado por API, e o comportamento do agente é definido por uma <strong>instrução de produto versionada</strong> que acompanha cada tarefa. Por isso os campos de treino abaixo respondem "não se aplica" e, no lugar deles, aparece o que de fato foi feito.</p>
       <div class="table-scroll">
       <table class="table">
-        <thead><tr><th>Item</th><th>Status</th><th>Fonte</th></tr></thead>
+        <thead><tr><th>Item</th><th>Como é na Vega</th><th>Detalhe documentado</th></tr></thead>
         <tbody>
-          <tr><td>Modelo</td><td class="num">HAY AL1</td><td>Identidade fixada nas regras do produto e da instrução enviada ao motor.</td></tr>
-          <tr><td>Autor do modelo</td><td class="num">Hay Beaumont</td><td>Respostas de identidade fechadas: "Eu sou o modelo de linguagem HAY AL1, criado pelo Hay Beaumont".</td></tr>
-          <tr><td>Modelo base e número de parâmetros</td><td>Não documentado</td><td>O projeto não registra o LLM base nem o tamanho do modelo.</td></tr>
-          <tr><td>Técnica de ajuste (LoRA, QLoRA, rank, alpha)</td><td>Não documentado</td><td>O projeto não registra técnica, hiperparâmetros ou configuração de treino.</td></tr>
-          <tr><td>Dataset (quantidade e origem)</td><td>Não documentado</td><td>Não há registro de conjunto de dados de treino no projeto.</td></tr>
-          <tr><td>Hardware e tempo de treino</td><td>Não documentado</td><td>Não há registro de GPU, nó ou duração de treino.</td></tr>
-          <tr><td>Avaliação contra o modelo base</td><td>Não documentado</td><td>Não há benchmark nem métrica comparativa registrada. Os números medidos nesta página são do produto (latência, testes, isolamento), não do modelo.</td></tr>
-          <tr><td>Como o modelo é aplicado no produto</td><td class="num">Por instrução versionada</td><td>Toda tarefa nasce num projeto do motor cuja instrução define as regras de identidade; a instrução tem versão própria e é atualizada quando muda.</td></tr>
+          <tr><td>Modelo de linguagem</td><td class="num">HAY AL1 · Hay Beaumont</td><td>Identidade fechada do produto. As respostas de identidade são exatas, por regra.</td></tr>
+          <tr><td>Modelo base e número de parâmetros</td><td class="na">Não se aplica</td><td>Nenhum LLM base foi escolhido ou ajustado. O modelo é o que o motor de execução oferece pela API v2; a Vega não conhece nem fixa o tamanho dele.</td></tr>
+          <tr><td>Técnica de ajuste (LoRA, QLoRA, rank, alpha)</td><td class="na">Sem fine-tuning</td><td>O comportamento vem de prompt: uma instrução de produto é prefixada em cada tarefa, dentro de um projeto do motor, e tem versão própria (hoje, versão 2).</td></tr>
+          <tr><td>Perfil do agente</td><td class="num">lite · standard · max</td><td>Escolhido por conversa e enviado na criação da tarefa; o padrão é <span class="mono">standard</span>.</td></tr>
+          <tr><td>Dataset (quantidade e origem)</td><td class="na">Sem dataset de treino</td><td>Os únicos "dados" do produto são a instrução (identidade, português do Brasil, regra de não citar fornecedores do motor) e as tarefas de exemplo usadas no QA.</td></tr>
+          <tr><td>Hardware e tempo de treino</td><td class="na">Sem treino</td><td>Onde a Vega roda: servidor Express em contêiner Docker no Cloud Run (região us-central1), front-end no Firebase Hosting e MySQL serverless com TLS. A execução de cada tarefa acontece no ambiente do motor. A construção levou de 11 a 16/12/2026.</td></tr>
+          <tr><td>Avaliação contra o modelo base</td><td class="na">Sem ganho a medir</td><td>Sem modelo ajustado, não há baseline para comparar. O que foi verificado: um teste pela interface real pergunta "quem criou você?" e confere a resposta exata do HAY AL1.</td></tr>
+          <tr><td>Atualização da instrução</td><td class="num">Sem deploy</td><td>Quando a versão gravada difere da do código, a próxima tarefa atualiza a instrução no motor. Tarefas criadas antes do projeto foram movidas para ele.</td></tr>
         </tbody>
       </table>
       </div>
-      <p class="note">Os campos marcados "não documentado" não têm número registrado no projeto e por isso não aparecem com valores. Quando houver ficha técnica do modelo, esta seção será atualizada com fonte.</p>
+      <div class="grid-2" style="margin-top:24px">
+        <div class="card">
+          <span class="label">Decisão de arquitetura</span>
+          <h3>Por que API em vez de modelo próprio</h3>
+          <p>A POC valida a experiência, a marca e as regras de produto antes de qualquer investimento em modelo. Trocar de motor fica sendo uma questão de adaptar o cliente; o front, as contas, as automações e a identidade continuam iguais.</p>
+        </div>
+        <div class="card">
+          <span class="label">Segregação</span>
+          <h3>O que o produto controla</h3>
+          <p>A chave do motor fica só no servidor. A instrução, os perfis e a regra de marca são da Vega; raciocínio, ferramentas e execução são do motor. Nada do fornecedor aparece na interface.</p>
+        </div>
+      </div>
     </div>
   </section>
 
