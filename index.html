@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vega — interface de chat para agentes (portfólio)</title>
+<meta name="description" content="Portfólio da Vega: protótipo funcional de uma interface de chat para agentes com marca própria, construída em dezembro de 2026 por Hay Beaumont. Arquitetura, capturas, resultados medidos e limites.">
+<meta name="author" content="Hay Beaumont">
+<link rel="canonical" href="https://yahbeaumont.github.io/vega/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vega — interface de chat para agentes">
+<meta property="og:description" content="Protótipo funcional de um cliente de agentes com marca própria: arquitetura, capturas e resultados medidos.">
+<meta property="og:url" content="https://yahbeaumont.github.io/vega/">
+<meta property="og:image" content="https://yahbeaumont.github.io/vega/assets/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A0A0B'/%3E%3Cpath d='M16 6l7 10-7 10-7-10z' fill='%23D9B48C'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0A0A0B; --surface:#111113; --surface-2:#17171A; --text:#ECECEC; --muted:#8C8C93;
+    --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14); --sand:#D9B48C;
+    --ok:#6FBF8F; --warn:#D9A35C;
+    --radius:10px; --max:1120px;
+    --sans:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto} *{transition:none!important;animation:none!important}}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+  a{color:var(--sand);text-decoration:none}
+  a:hover{text-decoration:underline}
+  a:focus-visible,button:focus-visible{outline:2px solid var(--sand);outline-offset:2px;border-radius:4px}
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
+  .mono{font-family:var(--mono);font-size:12px;letter-spacing:.02em}
+  .label{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted)}
+
+  header.bar{position:sticky;top:0;z-index:20;background:rgba(10,10,11,.86);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  header.bar .wrap{display:flex;align-items:center;gap:24px;height:56px}
+  .wordmark{display:flex;align-items:center;gap:8px;font-weight:600;letter-spacing:-.01em;color:var(--text)}
+  .wordmark svg{width:12px;height:12px}
+  nav.main{display:flex;gap:18px;margin-left:auto;flex-wrap:wrap}
+  nav.main a{color:var(--muted);font-size:14px}
+  nav.main a:hover{color:var(--text);text-decoration:none}
+  .badge{font-family:var(--mono);font-size:11px;color:var(--sand);border:1px solid rgba(217,180,140,.35);border-radius:999px;padding:3px 10px;white-space:nowrap}
+  .badge.warn{color:var(--warn);border-color:rgba(217,163,92,.35)}
+
+  .hero{padding:96px 0 64px;border-bottom:1px solid var(--line);position:relative;overflow:hidden}
+  .hero::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:linear-gradient(90deg,transparent,var(--sand),transparent);opacity:.6}
+  .hero h1{font-size:clamp(34px,5.2vw,60px);line-height:1.06;letter-spacing:-.03em;font-weight:600;margin:14px 0 18px;max-width:18ch}
+  .hero p.lead{font-size:clamp(17px,2vw,20px);color:#c9c9cf;max-width:62ch;margin:0 0 28px}
+  .hero .meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .hero figure{margin:44px 0 0;border:1px solid var(--line-2);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+  .hero figure img{display:block;width:100%;height:auto}
+  .hero figcaption{padding:10px 14px;border-top:1px solid var(--line);color:var(--muted)}
+
+  section{padding:72px 0;border-bottom:1px solid var(--line)}
+  section > .wrap > h2{font-size:clamp(24px,3vw,32px);letter-spacing:-.02em;font-weight:600;margin:8px 0 12px}
+  .sub{color:var(--muted);max-width:70ch;margin:0 0 32px}
+
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:8px}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .stat b{display:block;font-size:26px;font-weight:600;letter-spacing:-.02em;color:var(--text)}
+  .stat span{color:var(--muted);font-size:13px}
+
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px}
+  .card h3{margin:6px 0 8px;font-size:17px;font-weight:600}
+  .card p{margin:0;color:#c4c4ca;font-size:15px}
+  ul.clean{list-style:none;padding:0;margin:10px 0 0}
+  ul.clean li{padding:8px 0 8px 20px;border-top:1px solid var(--line);position:relative;color:#c4c4ca;font-size:15px}
+  ul.clean li::before{content:"";position:absolute;left:2px;top:17px;width:6px;height:6px;background:var(--sand);transform:rotate(45deg)}
+
+  .diagram{display:grid;gap:12px;margin-top:8px}
+  .lane{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;align-items:stretch}
+  .node{background:var(--surface-2);border:1px solid var(--line-2);border-radius:var(--radius);padding:16px}
+  .node .label{display:block;margin-bottom:6px}
+  .node strong{display:block;font-weight:600;margin-bottom:4px}
+  .node span{color:var(--muted);font-size:13px}
+  .node.own{border-color:rgba(217,180,140,.45)}
+  .node.engine{border-style:dashed}
+  .arrow{text-align:center;color:var(--muted);font-family:var(--mono);font-size:12px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-top:16px;color:var(--muted);font-size:13px}
+  .legend i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+
+  .features{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .feature{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .feature .mono{color:var(--sand)}
+  .feature h3{font-size:15px;margin:6px 0 6px;font-weight:600}
+  .feature p{margin:0;color:var(--muted);font-size:14px}
+
+  .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+  .shot{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  .shot.wide{grid-column:span 3}
+  .shot button{all:unset;display:block;cursor:zoom-in;width:100%}
+  .shot img{display:block;width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;object-position:top center}
+  .shot.phone img{aspect-ratio:390/700;object-fit:cover;object-position:top center}
+  .shot figcaption{display:flex;justify-content:space-between;gap:10px;padding:10px 14px;border-top:1px solid var(--line);font-size:13px;color:#c4c4ca}
+  .shot figcaption .mono{color:var(--muted)}
+
+  .table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:14px}
+  .table th,.table td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  .table th{font-family:var(--mono);font-weight:500;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);background:var(--surface-2)}
+  .table td:first-child{color:var(--text);font-weight:500;width:28%}
+  .table td.num{font-family:var(--mono);color:var(--sand);white-space:nowrap}
+  .table tr:last-child td{border-bottom:0}
+  .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .note{color:var(--muted);font-size:13px;margin-top:12px}
+
+  .timeline{list-style:none;margin:0;padding:0;position:relative}
+  .timeline::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:1px;background:var(--line-2)}
+  .timeline li{position:relative;padding:0 0 18px 28px}
+  .timeline li::before{content:"";position:absolute;left:0;top:7px;width:11px;height:11px;border:1px solid var(--sand);background:var(--bg);transform:rotate(45deg)}
+  .timeline b{font-weight:600}
+  .timeline span{color:var(--muted);font-size:14px;display:block}
+
+  footer{padding:48px 0 64px;color:var(--muted);font-size:14px}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:center}
+
+  dialog.lightbox{border:0;padding:0;background:transparent;max-width:min(96vw,1600px);width:100%}
+  dialog.lightbox::backdrop{background:rgba(0,0,0,.88)}
+  dialog.lightbox img{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line-2)}
+  dialog.lightbox p{color:#c4c4ca;font-size:14px;margin:10px 2px 0;display:flex;justify-content:space-between;gap:12px}
+  dialog.lightbox button{all:unset;cursor:pointer;color:var(--sand);font-family:var(--mono);font-size:12px}
+
+  @media (max-width:960px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .grid-2,.lane{grid-template-columns:1fr}
+    .features,.gallery{grid-template-columns:repeat(2,1fr)}
+    .shot.wide{grid-column:span 2}
+  }
+  @media (max-width:640px){
+    .wrap{padding:0 18px}
+    nav.main{display:none}
+    .hero{padding:64px 0 48px}
+    section{padding:56px 0}
+    .features,.gallery{grid-template-columns:1fr}
+    .shot.wide{grid-column:auto}
+    .table td:first-child{width:auto}
+    .table th,.table td{padding:10px}
+    .badge{font-size:10px}
+  }
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap">
+    <a class="wordmark" href="#top" aria-label="Vega, início">
+      <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 0l6 6-6 6-6-6z" fill="#D9B48C"/></svg>
+      vega
+    </a>
+    <nav class="main" aria-label="Seções">
+      <a href="#sobre">Sobre</a>
+      <a href="#modelo">Modelo</a>
+      <a href="#arquitetura">Arquitetura</a>
+      <a href="#recursos">Recursos</a>
+      <a href="#capturas">Capturas</a>
+      <a href="#resultados">Resultados</a>
+      <a href="#limites">Limites</a>
+    </nav>
+    <span class="badge warn" title="O chat está desligado no ambiente de demonstração">v0.8.5 · POC</span>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <span class="label">Portfólio · dezembro de 2026</span>
+      <h1>Interface de chat para agentes, com marca própria.</h1>
+      <p class="lead">A Vega é um protótipo funcional de um cliente de agentes de IA. Cada conversa é uma tarefa real num motor de execução: a interface cria a tarefa, acompanha os passos ao vivo, responde às perguntas do agente e entrega os arquivos que ele produz.</p>
+      <div class="meta">
+        <span class="badge">React 19 · Vite · Tailwind 4 · tRPC</span>
+        <span class="badge">Express · Drizzle · MySQL</span>
+        <span class="badge">Firebase Hosting · Cloud Run</span>
+      </div>
+      <figure>
+        <a href="#capturas"><img src="assets/home-escuro.webp" width="1440" height="900" alt="Tela inicial da Vega no tema escuro, com sugestões de tarefa e composer"></a>
+        <figcaption class="mono">Tela inicial, 1440 px. Esta página é um portfólio: o produto não está aberto ao público.</figcaption>
+      </figure>
+    </div>
+  </div>
+
+  <section id="sobre">
+    <div class="wrap">
+      <span class="label">01 · Sobre</span>
+      <h2>O que é a Vega</h2>
+      <p class="sub">Uma prova de conceito que reproduz a experiência de um chat de agentes com identidade visual e verbal próprias, construída sobre um motor de execução acessado por API. A interface é o cliente da tarefa; não uma cópia de outro produto.</p>
+      <div class="grid-2">
+        <div class="card">
+          <span class="label">Escopo</span>
+          <h3>Cliente rico de uma tarefa</h3>
+          <p>Criar a tarefa, enviar mensagens, ler os eventos do agente (ferramentas, plano, raciocínio, erros), responder perguntas com alternativas, aprovar ou recusar ações sensíveis e parar a execução. Sem chave do motor, a aplicação entra em modo demonstração, que produz os mesmos eventos a partir de um executor simulado.</p>
+        </div>
+        <div class="card">
+          <span class="label">Motor</span>
+          <h3>Não treina nem hospeda um modelo</h3>
+          <p>A Vega não contém modelo de linguagem próprio. Ela chama um motor de execução externo pela API; a chave fica apenas em variável de ambiente do servidor, nunca em código, banco ou log. Cada conversa escolhe um perfil de agente (<span class="mono">lite</span>, <span class="mono">standard</span> ou <span class="mono">max</span>).</p>
+        </div>
+        <div class="card">
+          <span class="label">Design</span>
+          <h3>Instrumento de precisão</h3>
+          <p>Grafite quase preto, linhas finas, Inter para interface e JetBrains Mono para metadados. O areia <span class="mono">#D9B48C</span> aparece só em foco, atividade e marca. Movimento entre 120 e 240 ms, respeitando <span class="mono">prefers-reduced-motion</span>. Temas escuro e claro com os mesmos componentes.</p>
+        </div>
+        <div class="card">
+          <span class="label">Ritmo</span>
+          <h3>Uma POC completa em uma semana</h3>
+          <p>A primeira versão aprovada (v0.1.0) foi fechada em 11/12/2026; a v0.8.5, com o chat desligado no ambiente publicado, em 16/12/2026. Foram 15 versões marcadas, da interface local à publicação com login, contas e isolamento entre usuários.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="modelo">
+    <div class="wrap">
+      <span class="label">02 · Modelo e treinamento</span>
+      <h2>Modelo base e treinamento</h2>
+      <p class="sub">A Vega é o produto que conversa com o agente; o modelo de linguagem é uma peça à parte, identificado como <strong>HAY AL1</strong>, criado por Hay Beaumont. A tabela abaixo registra apenas o que está documentado no projeto.</p>
+      <div class="table-scroll">
+      <table class="table">
+        <thead><tr><th>Item</th><th>Status</th><th>Fonte</th></tr></thead>
+        <tbody>
+          <tr><td>Modelo</td><td class="num">HAY AL1</td><td>Identidade fixada nas regras do produto e da instrução enviada ao motor.</td></tr>
+          <tr><td>Autor do modelo</td><td class="num">Hay Beaumont</td><td>Respostas de identidade fechadas: "Eu sou o modelo de linguagem HAY AL1, criado pelo Hay Beaumont".</td></tr>
+          <tr><td>Modelo base e número de parâmetros</td><td>Não documentado</td><td>O projeto não registra o LLM base nem o tamanho do modelo.</td></tr>
+          <tr><td>Técnica de ajuste (LoRA, QLoRA, rank, alpha)</td><td>Não documentado</td><td>O projeto não registra técnica, hiperparâmetros ou configuração de treino.</td></tr>
+          <tr><td>Dataset (quantidade e origem)</td><td>Não documentado</td><td>Não há registro de conjunto de dados de treino no projeto.</td></tr>
+          <tr><td>Hardware e tempo de treino</td><td>Não documentado</td><td>Não há registro de GPU, nó ou duração de treino.</td></tr>
+          <tr><td>Avaliação contra o modelo base</td><td>Não documentado</td><td>Não há benchmark nem métrica comparativa registrada. Os números medidos nesta página são do produto (latência, testes, isolamento), não do modelo.</td></tr>
+          <tr><td>Como o modelo é aplicado no produto</td><td class="num">Por instrução versionada</td><td>Toda tarefa nasce num projeto do motor cuja instrução define as regras de identidade; a instrução tem versão própria e é atualizada quando muda.</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="note">Os campos marcados "não documentado" não têm número registrado no projeto e por isso não aparecem com valores. Quando houver ficha técnica do modelo, esta seção será atualizada com fonte.</p>
+    </div>
+  </section>
+
+  <section id="arquitetura">
+    <div class="wrap">
+      <span class="label">03 · Arquitetura</span>
+      <h2>Como as peças se ligam</h2>
+      <p class="sub">Front-end estático no Firebase Hosting, servidor Express/tRPC no Cloud Run e banco MySQL serverless com TLS. O stream de eventos vai direto ao Cloud Run porque o CDN do Hosting bufferiza respostas em streaming.</p>
+      <div class="diagram">
+        <div class="lane">
+          <div class="node own"><span class="label">Cliente</span><strong>Navegador</strong><span>React 19, Vite, Tailwind 4, tRPC client, Streamdown. Rotas por tarefa e projeto; gaveta no mobile.</span></div>
+          <div class="node own"><span class="label">Entrega</span><strong>Firebase Hosting</strong><span>Serve o front-end estático e encaminha <span class="mono">/api/*</span> para o servidor.</span></div>
+          <div class="node own"><span class="label">Servidor</span><strong>Cloud Run</strong><span>Express + tRPC: chat, contas, automações, uploads e stream SSE.</span></div>
+        </div>
+        <div class="arrow" aria-hidden="true">▲ SSE direto (EventSource) ▲ &nbsp;&nbsp;&nbsp; ▼ /api (tRPC) ▼</div>
+        <div class="lane">
+          <div class="node own"><span class="label">Dados</span><strong>MySQL serverless</strong><span>Drizzle ORM: conversas, mensagens, passos, projetos, contas, sessões e automações.</span></div>
+          <div class="node own"><span class="label">Autenticação</span><strong>Sessões + Google</strong><span>Senha com scrypt e sal; sessão por token (SHA-256 no banco); Google via Firebase Auth.</span></div>
+          <div class="node engine"><span class="label">Externo</span><strong>Motor de execução</strong><span>API v2: criar tarefa, enviar mensagem, listar eventos, confirmar ação, parar. Acesso só pelo servidor.</span></div>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i style="border:1px solid rgba(217,180,140,.6)"></i>Construído na Vega</span>
+        <span><i style="border:1px dashed var(--line-2)"></i>Dependência externa via API</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="recursos">
+    <div class="wrap">
+      <span class="label">04 · Recursos</span>
+      <h2>O que foi construído</h2>
+      <p class="sub">Funcionalidades implementadas e verificadas na POC, do chat ao agendamento.</p>
+      <div class="features">
+        <div class="feature"><span class="mono">chat</span><h3>Tarefa ao vivo</h3><p>Stream SSE com queda automática para polling; barra de progresso e cronômetro dos passos; cards por ferramenta com duração.</p></div>
+        <div class="feature"><span class="mono">pessoas</span><h3>Pergunta e confirmação</h3><p>Perguntas do agente com opções clicáveis, confirmação de ações sensíveis e estado "o agente precisa de você".</p></div>
+        <div class="feature"><span class="mono">organização</span><h3>Projetos, fixadas, arquivo</h3><p>Pastas com instruções e cor; fixar, arquivar e restaurar tarefas; arrastar tarefa para projeto; busca global ⌘K.</p></div>
+        <div class="feature"><span class="mono">composer</span><h3>Anexos, menções e comandos</h3><p>Até 10 arquivos por mensagem, comandos com <span class="mono">/</span>, menções com <span class="mono">@</span> e rascunho por tarefa.</p></div>
+        <div class="feature"><span class="mono">ambiente</span><h3>Computador do agente</h3><p>Dispositivos reais da conta; painel com terminal, navegador e arquivos da tarefa.</p></div>
+        <div class="feature"><span class="mono">artefatos</span><h3>Painel de arquivos</h3><p>Prévia de imagem, PDF, HTML e texto, com download e nova aba.</p></div>
+        <div class="feature"><span class="mono">automações</span><h3>Execução agendada</h3><p>Instrução repetida por hora, dia ou dia da semana, no fuso de Brasília, com trava contra execução dupla.</p></div>
+        <div class="feature"><span class="mono">contas</span><h3>Login e isolamento</h3><p>Senha ou Google; cada conta enxerga apenas o próprio trabalho, em todas as camadas.</p></div>
+        <div class="feature"><span class="mono">biblioteca</span><h3>Arquivos enviados</h3><p>Lista das cópias locais dos anexos, busca, prévia e vínculo com as tarefas que os usam.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="capturas">
+    <div class="wrap">
+      <span class="label">05 · Capturas</span>
+      <h2>Telas da POC</h2>
+      <p class="sub">Capturas de QA em ambiente de teste, com tarefas de exemplo. Clique para ampliar.</p>
+      <div class="gallery">
+        <figure class="shot wide"><button type="button" data-src="assets/tarefa-passos.webp" data-cap="Tarefa com passos do agente"><img loading="lazy" src="assets/tarefa-passos.webp" width="1440" height="900" alt="Tarefa com pergunta do agente e passos"></button><figcaption><span>Resposta com passos do agente</span><span class="mono">1440</span></figcaption></figure>
+        <figure class="shot"><button type="button" data-src="assets/busca-global.webp" data-cap="Busca global com ⌘K"><img loading="lazy" src="assets/busca-global.webp" width="1440" height="900" alt="Paleta de busca global"></button><figcaption><span>Busca global</span><span class="mono">⌘K</span></figcaption></figure>
+        <figure class="shot"><button type="button" data-src="assets/projeto-contexto.webp" data-cap="Projeto com contexto e cor"><img loading="lazy" src="assets/projeto-contexto.webp" width="1440" height="900" alt="Página de projeto com instruções e cor"></button><figcaption><span>Projeto com contexto</span><span class="mono">1440</span></figcaption></figure>
+        <figure class="shot"><button type="button" data-src="assets/ambiente-terminal.webp" data-cap="Painel do ambiente: terminal da tarefa"><img loading="lazy" src="assets/ambiente-terminal.webp" width="1440" height="900" alt="Painel de ambiente com terminal"></button><figcaption><span>Ambiente do agente</span><span class="mono">1440</span></figcaption></figure>
+        <figure class="shot"><button type="button" data-src="assets/automacoes.webp" data-cap="Automação agendada"><img loading="lazy" src="assets/automacoes.webp" width="1440" height="900" alt="Página de automações"></button><figcaption><span>Automações</span><span class="mono">1440</span></figcaption></figure>
+        <figure class="shot"><button type="button" data-src="assets/computadores.webp" data-cap="Computadores do agente"><img loading="lazy" src="assets/computadores.webp" width="1440" height="900" alt="Página de computadores"></button><figcaption><span>Computadores</span><span class="mono">1440</span></figcaption></figure>
+        <figure class="shot"><button type="button" data-src="assets/biblioteca.webp" data-cap="Biblioteca de anexos"><img loading="lazy" src="assets/biblioteca.webp" width="1440" height="900" alt="Biblioteca de arquivos"></button><figcaption><span>Biblioteca</span><span class="mono">1440</span></figcaption></figure>
+        <figure class="shot"><button type="button" data-src="assets/tema-claro.webp" data-cap="Tema claro"><img loading="lazy" src="assets/tema-claro.webp" width="1440" height="900" alt="Tela inicial no tema claro"></button><figcaption><span>Tema claro</span><span class="mono">1440</span></figcaption></figure>
+        <figure class="shot"><button type="button" data-src="assets/acesso.webp" data-cap="Acesso com conta"><img loading="lazy" src="assets/acesso.webp" width="1440" height="900" alt="Tela de acesso"></button><figcaption><span>Acesso</span><span class="mono">1440</span></figcaption></figure>
+        <figure class="shot phone"><button type="button" data-src="assets/mobile-home.webp" data-cap="Início no mobile"><img loading="lazy" src="assets/mobile-home.webp" width="390" height="700" alt="Início no mobile"></button><figcaption><span>Início</span><span class="mono">390</span></figcaption></figure>
+        <figure class="shot phone"><button type="button" data-src="assets/mobile-gaveta.webp" data-cap="Gaveta de tarefas no mobile"><img loading="lazy" src="assets/mobile-gaveta.webp" width="390" height="700" alt="Gaveta no mobile"></button><figcaption><span>Gaveta</span><span class="mono">390</span></figcaption></figure>
+        <figure class="shot phone"><button type="button" data-src="assets/mobile-projeto.webp" data-cap="Projeto no mobile"><img loading="lazy" src="assets/mobile-projeto.webp" width="390" height="700" alt="Projeto no mobile"></button><figcaption><span>Projeto</span><span class="mono">390</span></figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="resultados">
+    <div class="wrap">
+      <span class="label">06 · Resultados</span>
+      <h2>O que foi medido</h2>
+      <p class="sub">Apenas números registrados nos documentos de QA e aprovação do projeto. Cada linha indica onde foi medido.</p>
+      <div class="table-scroll">
+      <table class="table">
+        <thead><tr><th>Medição</th><th>Resultado</th><th>Como</th></tr></thead>
+        <tbody>
+          <tr><td>Tipagem</td><td class="num">0 erros</td><td>Verificação de tipos do projeto sem erros.</td></tr>
+          <tr><td>Testes automatizados</td><td class="num">32 passando</td><td>Suíte de testes na v0.1.0 (11/12/2026).</td></tr>
+          <tr><td>QA de interface</td><td class="num">1440 · 1280 · 390 px</td><td>Navegador real, sem erros de console.</td></tr>
+          <tr><td>Fluxo ao vivo de ponta a ponta</td><td class="num">~7 s · 1 SSE</td><td>Tarefa curta criada pela interface, concluída com 1 conexão SSE e passos sem recarregar.</td></tr>
+          <tr><td>Primeira mensagem de tarefa nova</td><td class="num">~150 ms</td><td>Resposta do motor atrasada em 4 s de propósito; a mensagem aparece antes da resposta.</td></tr>
+          <tr><td>Mensagens seguintes</td><td class="num">~30 ms</td><td>Mesmo teste de latência.</td></tr>
+          <tr><td>Stream via Firebase Hosting</td><td class="num">22,7 s no 1º frame</td><td>Bufferização do CDN; motivo para abrir o SSE direto no Cloud Run.</td></tr>
+          <tr><td>Stream direto no Cloud Run</td><td class="num">frames a cada 0,5–9 s</td><td>Mesmo teste de latência do stream.</td></tr>
+          <tr><td>Isolamento entre contas</td><td class="num">2 contas reais</td><td>Roteiro de QA que falha se um dado vazar; verificado também no domínio publicado (v0.8.1).</td></tr>
+          <tr><td>Upload de anexo</td><td class="num">arquivo lido pelo agente</td><td>Tarefa criada com um arquivo de texto; o agente leu o anexo e respondeu.</td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="note">Os testes de qualidade e de interface da POC usam tarefas de exemplo. Cada tarefa ao vivo consome créditos reais da conta que detém a chave do motor.</p>
+    </div>
+  </section>
+
+  <section id="seguranca">
+    <div class="wrap">
+      <span class="label">07 · Segurança</span>
+      <h2>Contas e isolamento</h2>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Entrada</h3>
+          <ul class="clean">
+            <li>Senha com no mínimo 8 caracteres, letras e números; hash com scrypt e sal por senha.</li>
+            <li>Limite de 6 falhas por e-mail e IP em 10 minutos.</li>
+            <li>Mesma mensagem para e-mail inexistente e senha errada, sem revelar quais contas existem.</li>
+            <li>Login com Google validado pelo ID token do Firebase Auth.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Sessão e escopo</h3>
+          <ul class="clean">
+            <li>Token aleatório de 32 bytes; o banco guarda só o SHA-256. Expira em 30 dias ou ao sair.</li>
+            <li>Tarefas, mensagens, passos, projetos, automações e anexos sempre filtrados pelo dono.</li>
+            <li>Tarefa de outra conta responde "não encontrada"; rotas protegidas respondem 401 sem sessão.</li>
+            <li>Chave do motor e variáveis privadas só no servidor; o front recebe apenas valores públicos nomeados.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="limites">
+    <div class="wrap">
+      <span class="label">08 · Limites</span>
+      <h2>O que não está pronto</h2>
+      <div class="grid-2">
+        <div class="card">
+          <ul class="clean">
+            <li>O chat está desligado no ambiente de demonstração desde 16/12/2026; login e contas continuam funcionando.</li>
+            <li>Sem streaming token a token: o motor entrega mensagens completas, então o texto aparece por mensagem.</li>
+            <li>Sem captura de tela nem controle remoto do ambiente do agente: a API não expõe o recurso.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <ul class="clean">
+            <li>Sem regenerar resposta, editar mensagem enviada ou fila de mensagens.</li>
+            <li>Sem quotas por usuário: cada mensagem consome créditos da conta dona da chave.</li>
+            <li>Anexos no Cloud Run ficam em disco temporário; para produção contínua, precisa de bucket.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="linha-do-tempo">
+    <div class="wrap">
+      <span class="label">09 · Linha do tempo</span>
+      <h2>Versões</h2>
+      <ul class="timeline">
+        <li><b>v0.1.0</b><span>11/12/2026 · interface, chat ao vivo por stream, projetos e busca global</span></li>
+        <li><b>v0.2.0</b><span>11/12/2026 · computadores do agente e painel de ambiente</span></li>
+        <li><b>v0.3.0</b><span>11/12/2026 · composer com anexos, menções e comandos</span></li>
+        <li><b>v0.4.0</b><span>11/12/2026 · contas, sessões e escopo de dados por usuário</span></li>
+        <li><b>v0.5.0</b><span>11/12/2026 · automações agendadas, tema claro e controle de cadastro</span></li>
+        <li><b>v0.6.0</b><span>11/12/2026 · publicação no Firebase, login com Google e sessão por token</span></li>
+        <li><b>v0.7.0</b><span>11/12/2026 · mensagem instantânea no chat</span></li>
+        <li><b>v0.8.0 – v0.8.4</b><span>11/12/2026 · separação de acessos, isolamento no domínio publicado, chat fluido</span></li>
+        <li><b>v0.8.5</b><span>16/12/2026 · chat desligado no ambiente publicado; login mantido</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Vega · portfólio por <strong>Hay Beaumont</strong> · o código-fonte é privado.</span>
+    <a href="https://github.com/yahbeaumont">github.com/yahbeaumont</a>
+  </div>
+</footer>
+
+<dialog class="lightbox" id="lb" aria-label="Imagem ampliada">
+  <img alt="">
+  <p><span class="cap"></span><button type="button" class="close">fechar ✕</button></p>
+</dialog>
+
+<script>
+  (function(){
+    var d=document.getElementById('lb'), img=d.querySelector('img'), cap=d.querySelector('.cap');
+    document.querySelectorAll('.shot button').forEach(function(b){
+      b.addEventListener('click',function(){ img.src=b.dataset.src; img.alt=b.dataset.cap; cap.textContent=b.dataset.cap; d.showModal(); });
+    });
+    function close(){ d.close(); }
+    d.querySelector('.close').addEventListener('click',close);
+    d.addEventListener('click',function(e){ if(e.target===d) close(); });
+  })();
+</script>
+</body>
+</html>
