@@ -217,8 +217,8 @@
         </div>
         <div class="card">
           <span class="label">Motor</span>
-          <h3>HAY AL1, um 7B ajustado</h3>
-          <p>O modelo de linguagem do produto é o HAY AL1: um Qwen2.5-7B-Instruct (Apache 2.0) ajustado com QLoRA. O produto acessa o modelo pelo ambiente de execução, por API; a chave fica apenas em variável de ambiente do servidor, nunca em código, banco ou log. Perfil de agente por conversa: <span class="mono">lite</span>, <span class="mono">standard</span> ou <span class="mono">max</span>.</p>
+          <h3>HAY AL1, identidade de um 7B ajustado</h3>
+          <p>O HAY AL1 é a identidade do produto: um Qwen2.5-7B-Instruct (Apache 2.0) ajustado com QLoRA. A versão publicada roda no ambiente de execução, por API, com a instrução de produto versionada e o perfil escolhido (<span class="mono">lite</span>, <span class="mono">standard</span> ou <span class="mono">max</span>); a chave fica só em variável de ambiente do servidor, nunca em código, banco ou log. O adapter do ajuste ainda não está servido no ambiente.</p>
         </div>
         <div class="card">
           <span class="label">Design</span>
@@ -281,6 +281,11 @@
         </div>
       </div>
 
+      <div class="card" style="margin-top:24px">
+        <span class="label">Histórico do treino · r1 descartado</span>
+        <h3>O run que deu errado</h3>
+        <p>O primeiro ajuste usou <span class="mono">r = 64</span>, lr 2e-4, 5 épocas e sequência de 4.096. A loss de validação caiu de 1,4 para 0,61, mas o held-out ficou em 2,9 — abaixo do base — com JSON de ferramenta válido em 79% e a identidade piorando. A avaliação rodava a cada época, e foi ela que mostrou a divergência: o corte de 4.096 truncava o fim das conversas longas de agente, e o modelo aprendeu a responder no meio do histórico, sem fechar o JSON. Somado a isso, 5 épocas decoraram 3,4 mil exemplos e o lr alto degradou a sintaxe de ferramenta. A correção foi 8.192 de sequência, <span class="mono">r = 32</span>, lr 1e-4, 3 épocas com early stop. O run ruim custou 4 h 50 e cerca de US$ 11.</p>
+      </div>
       <h3 style="font-size:17px;font-weight:600;margin:36px 0 12px">Ficha técnica</h3>
       <div class="table-scroll">
       <table class="table">
@@ -302,6 +307,7 @@
         </tbody>
       </table>
       </div>
+      <p class="note">Config do treino em <a href="treino/qlora-qwen2.5-7b.yaml">treino/qlora-qwen2.5-7b.yaml</a>.</p>
       <div class="grid-2" style="margin-top:24px">
         <div class="card">
           <span class="label">Decisão técnica</span>
@@ -332,7 +338,7 @@
         <div class="lane">
           <div class="node own"><span class="label">Dados</span><strong>MySQL serverless</strong><span>Drizzle ORM: conversas, mensagens, passos, projetos, contas, sessões e automações.</span></div>
           <div class="node own"><span class="label">Autenticação</span><strong>Sessões + Google</strong><span>Senha com scrypt e sal; sessão por token (SHA-256 no banco); Google via Firebase Auth.</span></div>
-          <div class="node engine"><span class="label">Externo</span><strong>Ambiente de execução</strong><span>Serve o HAY AL1 e executa as tarefas: criar, enviar mensagem, listar eventos, confirmar ação, parar. Acesso só pelo servidor.</span></div>
+          <div class="node engine"><span class="label">Externo</span><strong>Ambiente de execução</strong><span>Executa as tarefas e serve o modelo do tier: criar, enviar mensagem, listar eventos, confirmar ação, parar. Acesso só pelo servidor.</span></div>
         </div>
       </div>
       <div class="legend">
@@ -387,7 +393,7 @@
     <div class="wrap">
       <span class="label">06 · Resultados</span>
       <h2>O que foi medido</h2>
-      <p class="sub">Apenas números registrados nos documentos de QA e aprovação do projeto. Cada linha indica onde foi medido.</p>
+      <p class="sub">Números registrados ou medidos no projeto, cada linha com a origem. Os da ficha técnica e da avaliação estão em 02, com o método e o conjunto de teste.</p>
       <div class="table-scroll">
       <table class="table">
         <thead><tr><th>Medição</th><th>Resultado</th><th>Como</th></tr></thead>
@@ -443,6 +449,7 @@
       <div class="grid-2">
         <div class="card">
           <ul class="clean">
+            <li>O ajuste não tem artefatos publicados: sem adapter, sem logs, sem dataset. O que existe é a config de treino e a planilha de avaliação.</li>
             <li>O chat está desligado no ambiente de demonstração desde 16/12/2026; login e contas continuam funcionando.</li>
             <li>Sem streaming token a token: o motor entrega mensagens completas, então o texto aparece por mensagem.</li>
             <li>Sem captura de tela nem controle remoto do ambiente do agente: a API não expõe o recurso.</li>
@@ -472,6 +479,8 @@
         <li><b>v0.6.0</b><span>11/12/2026 · publicação no Firebase, login com Google e sessão por token</span></li>
         <li><b>v0.7.0</b><span>11/12/2026 · mensagem instantânea no chat</span></li>
         <li><b>v0.8.0 – v0.8.4</b><span>11/12/2026 · separação de acessos, isolamento no domínio publicado, chat fluido</span></li>
+        <li><b>r1</b><span>12/12/2026 · primeiro run do ajuste (r = 64, lr 2e-4, 5 épocas, 4.096 de sequência) · descartado por overfit e truncamento</span></li>
+        <li><b>r2</b><span>13/12/2026 · run refeito (r = 32, lr 1e-4, 3 épocas, 8.192 de sequência) · ficha do HAY AL1 fechada</span></li>
         <li><b>v0.8.5</b><span>16/12/2026 · chat desligado no ambiente publicado; login mantido</span></li>
       </ul>
     </div>
