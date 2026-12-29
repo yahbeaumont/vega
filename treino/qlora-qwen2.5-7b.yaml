@@ -1,0 +1,50 @@
+# Ajuste do HAY AL1 — QLoRA sobre Qwen2.5-7B-Instruct
+# Execução única: 2026-12-13 · 1× A100 80 GB SXM · 7 h 41 min · 591 passos
+# 591 = ceil(3150 / 16) × 3 épocas
+
+base_model: Qwen/Qwen2.5-7B-Instruct
+method: qlora
+license_base: Apache-2.0
+
+quantization:
+  load_in_4bit: true
+  bnb_4bit_quant_type: nf4
+  bnb_4bit_use_double_quant: true
+  bnb_4bit_compute_dtype: bfloat16
+
+lora:
+  r: 32
+  alpha: 64
+  dropout: 0.05
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+  bias: none
+  # adapter resultante: 80_740_352 parâmetros (1,06% do base) · ~161 MB em bf16
+
+training:
+  epochs: 3
+  learning_rate: 1.0e-4
+  lr_scheduler: cosine
+  warmup_ratio: 0.03
+  per_device_batch_size: 2
+  gradient_accumulation_steps: 8      # batch efetivo 16
+  max_seq_length: 8192
+  optimizer: adamw_8bit
+  seed: 42
+  bf16: true
+  packing: false
+  eval_strategy: epoch
+  early_stop_at_epoch: 3
+  save_strategy: epoch
+
+data:
+  total: 3486
+  train: 3150
+  validation: 168
+  test: 168
+  split_by: conversation_id
+
+result:
+  val_loss: 0.87
+  steps: 591
+  wall_clock: 7h41m
+  cost_usd: 18
