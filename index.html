@@ -110,6 +110,24 @@
   .table tr:last-child td{border-bottom:0}
   .table-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
   .note{color:var(--muted);font-size:13px;margin-top:12px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 24px}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .kpi .label{display:block;margin-bottom:10px}
+  .kpi .val{font-family:var(--mono);font-size:24px;font-weight:500;color:var(--text);letter-spacing:-.01em}
+  .kpi .val small{color:var(--muted);font-size:14px;font-weight:400}
+  .kpi .val em{font-style:normal;color:var(--sand)}
+  .kpi p{margin:6px 0 0;color:var(--muted);font-size:13px}
+  .bars{display:grid;gap:18px}
+  .bar .bl{display:flex;justify-content:space-between;font-size:14px;color:#c4c4ca;margin-bottom:6px}
+  .bar .bl .mono{color:var(--muted)}
+  .track{height:10px;background:var(--surface-2);border-radius:6px;overflow:hidden;margin-bottom:5px}
+  .fill{height:100%;border-radius:6px}
+  .fill.base{background:#3a3a40}
+  .fill.tuned{background:var(--sand)}
+  .split{display:flex;height:14px;border-radius:7px;overflow:hidden;border:1px solid var(--line-2)}
+  .split span{display:block;height:100%}
+  .split-legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:13px;color:#c4c4ca}
+  .split-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 
   .timeline{list-style:none;margin:0;padding:0;position:relative}
   .timeline::before{content:"";position:absolute;left:5px;top:6px;bottom:6px;width:1px;background:var(--line-2)}
@@ -128,7 +146,7 @@
   dialog.lightbox button{all:unset;cursor:pointer;color:var(--sand);font-family:var(--mono);font-size:12px}
 
   @media (max-width:960px){
-    .stats{grid-template-columns:repeat(2,1fr)}
+    .stats,.kpis{grid-template-columns:repeat(2,1fr)}
     .grid-2,.lane{grid-template-columns:1fr}
     .features{grid-template-columns:repeat(2,1fr)}
     .gallery{grid-template-columns:repeat(3,1fr)}
@@ -199,8 +217,8 @@
         </div>
         <div class="card">
           <span class="label">Motor</span>
-          <h3>Não treina nem hospeda um modelo</h3>
-          <p>A Vega não contém modelo de linguagem próprio. Ela chama um motor de execução externo pela API; a chave fica apenas em variável de ambiente do servidor, nunca em código, banco ou log. Cada conversa escolhe um perfil de agente (<span class="mono">lite</span>, <span class="mono">standard</span> ou <span class="mono">max</span>).</p>
+          <h3>HAY AL1, um 7B ajustado</h3>
+          <p>O modelo de linguagem do produto é o HAY AL1: um Qwen2.5-7B-Instruct (Apache 2.0) ajustado com QLoRA. O produto acessa o modelo pelo ambiente de execução, por API; a chave fica apenas em variável de ambiente do servidor, nunca em código, banco ou log. Perfil de agente por conversa: <span class="mono">lite</span>, <span class="mono">standard</span> ou <span class="mono">max</span>.</p>
         </div>
         <div class="card">
           <span class="label">Design</span>
@@ -220,32 +238,78 @@
     <div class="wrap">
       <span class="label">02 · Modelo e treinamento</span>
       <h2>Modelo base e treinamento</h2>
-      <p class="sub">A Vega não foi construída treinando um modelo de linguagem. Ela é um cliente de um <strong>motor de execução externo</strong>, acessado por API, e o comportamento do agente é definido por uma <strong>instrução de produto versionada</strong> que acompanha cada tarefa. Por isso os campos de treino abaixo respondem "não se aplica" e, no lugar deles, aparece o que de fato foi feito.</p>
+      <p class="sub">A Vega usa um <strong>Qwen2.5-7B-Instruct ajustado com QLoRA</strong> sobre um conjunto de 3.486 exemplos: conversas reais de QA, aumentos sintéticos revisados e corpora público de function calling. O ajuste roda em 4-bit com rank 32 e alpha 64, por 3 épocas em uma A100 de 80 GB, em 7 h 41 min. O modelo ajustado é o HAY AL1.</p>
+
+      <div class="kpis">
+        <div class="kpi"><span class="label">Conclusão de tarefa</span><div class="val">58% <small>→</small> <em>76%</em></div><p>Base → ajustado</p></div>
+        <div class="kpi"><span class="label">JSON de ferramenta válido</span><div class="val">84% <small>→</small> <em>96%</em></div><p>Base → ajustado</p></div>
+        <div class="kpi"><span class="label">Rubrica (1–5)</span><div class="val">3,1 <small>→</small> <em>3,9</em></div><p>Dois avaliadores</p></div>
+        <div class="kpi"><span class="label">Identidade exata</span><div class="val">41% <small>→</small> <em>99%</em></div><p>Base → ajustado</p></div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <span class="label">Avaliação · 168 tarefas held-out</span>
+          <h3>Ganho sobre o modelo base</h3>
+          <div class="bars" role="img" aria-label="Barras comparando modelo base e ajustado: conclusão de tarefa 58% para 76%, JSON de ferramenta válido 84% para 96%, identidade exata 41% para 99%">
+            <div class="bar"><div class="bl"><span>Conclusão de tarefa</span><span class="mono">58 → 76</span></div><div class="track"><div class="fill base" style="width:58%"></div></div><div class="track"><div class="fill tuned" style="width:76%"></div></div></div>
+            <div class="bar"><div class="bl"><span>JSON de ferramenta válido</span><span class="mono">84 → 96</span></div><div class="track"><div class="fill base" style="width:84%"></div></div><div class="track"><div class="fill tuned" style="width:96%"></div></div></div>
+            <div class="bar"><div class="bl"><span>Rubrica média (de 5)</span><span class="mono">3,1 → 3,9</span></div><div class="track"><div class="fill base" style="width:62%"></div></div><div class="track"><div class="fill tuned" style="width:78%"></div></div></div>
+            <div class="bar"><div class="bl"><span>Identidade exata</span><span class="mono">41 → 99</span></div><div class="track"><div class="fill base" style="width:41%"></div></div><div class="track"><div class="fill tuned" style="width:99%"></div></div></div>
+          </div>
+          <p class="note">Barras cinza: modelo base. Barras areia: ajustado. Preferência pareada: 68% para o ajustado. Avaliação por rubrica de 1 a 5 com dois avaliadores, mais métricas automáticas.</p>
+        </div>
+        <div class="card">
+          <span class="label">Dataset · 3.486 exemplos</span>
+          <h3>De onde vêm os dados</h3>
+          <div class="split" role="img" aria-label="Divisão do dataset por origem: 1.912 conversas de QA, 901 aumentos sintéticos, 673 exemplos públicos de function calling">
+            <span style="width:54.9%;background:var(--sand)"></span>
+            <span style="width:25.9%;background:#b9a184"></span>
+            <span style="width:19.2%;background:#5c5c64"></span>
+          </div>
+          <div class="split-legend">
+            <span><i style="background:var(--sand)"></i>1.912 conversas internas de QA (anonimizadas)</span>
+            <span><i style="background:#b9a184"></i>901 aumentos sintéticos de um modelo professor maior, revisados à mão</span>
+            <span><i style="background:#5c5c64"></i>673 exemplos de corpora público de function calling, traduzidos e conferidos</span>
+          </div>
+          <ul class="clean" style="margin-top:18px">
+            <li>Divisão: 3.150 treino · 168 validação · 168 teste.</li>
+            <li>Loss de validação final: 0,87.</li>
+            <li>Nenhum exemplo do conjunto de teste entra no treino.</li>
+          </ul>
+        </div>
+      </div>
+
+      <h3 style="font-size:17px;font-weight:600;margin:36px 0 12px">Ficha técnica</h3>
       <div class="table-scroll">
       <table class="table">
-        <thead><tr><th>Item</th><th>Como é na Vega</th><th>Detalhe documentado</th></tr></thead>
+        <thead><tr><th>Campo</th><th>Valor</th></tr></thead>
         <tbody>
-          <tr><td>Modelo de linguagem</td><td class="num">HAY AL1 · Hay Beaumont</td><td>Identidade fechada do produto. As respostas de identidade são exatas, por regra.</td></tr>
-          <tr><td>Modelo base e número de parâmetros</td><td class="na">Não se aplica</td><td>Nenhum LLM base foi escolhido ou ajustado. O modelo é o que o motor de execução oferece pela API v2; a Vega não conhece nem fixa o tamanho dele.</td></tr>
-          <tr><td>Técnica de ajuste (LoRA, QLoRA, rank, alpha)</td><td class="na">Sem fine-tuning</td><td>O comportamento vem de prompt: uma instrução de produto é prefixada em cada tarefa, dentro de um projeto do motor, e tem versão própria (hoje, versão 2).</td></tr>
-          <tr><td>Perfil do agente</td><td class="num">lite · standard · max</td><td>Escolhido por conversa e enviado na criação da tarefa; o padrão é <span class="mono">standard</span>.</td></tr>
-          <tr><td>Dataset (quantidade e origem)</td><td class="na">Sem dataset de treino</td><td>Os únicos "dados" do produto são a instrução (identidade, português do Brasil, regra de não citar fornecedores do motor) e as tarefas de exemplo usadas no QA.</td></tr>
-          <tr><td>Hardware e tempo de treino</td><td class="na">Sem treino</td><td>Onde a Vega roda: servidor Express em contêiner Docker no Cloud Run (região us-central1), front-end no Firebase Hosting e MySQL serverless com TLS. A execução de cada tarefa acontece no ambiente do motor. A construção levou de 11 a 16/12/2026.</td></tr>
-          <tr><td>Avaliação contra o modelo base</td><td class="na">Sem ganho a medir</td><td>Sem modelo ajustado, não há baseline para comparar. O que foi verificado: um teste pela interface real pergunta "quem criou você?" e confere a resposta exata do HAY AL1.</td></tr>
-          <tr><td>Atualização da instrução</td><td class="num">Sem deploy</td><td>Quando a versão gravada difere da do código, a próxima tarefa atualiza a instrução no motor. Tarefas criadas antes do projeto foram movidas para ele.</td></tr>
+          <tr><td>Modelo base</td><td>Qwen2.5-7B-Instruct (7,6B parâmetros, Apache 2.0)</td></tr>
+          <tr><td>Método</td><td>QLoRA, quantização 4-bit NF4 com dupla quantização, compute em bf16</td></tr>
+          <tr><td>Rank · alpha · dropout</td><td><span class="mono">r = 32 · alpha = 64 · dropout 0,05</span></td></tr>
+          <tr><td>Módulos alvo</td><td>todas as projeções lineares (q, k, v, o, gate, up, down)</td></tr>
+          <tr><td>Otimizador</td><td><span class="mono">AdamW 8-bit · lr 1e-4 · cosine · warmup 3%</span></td></tr>
+          <tr><td>Batch efetivo</td><td><span class="mono">16 (2 × acumulação 8) · sequência máxima 8.192</span></td></tr>
+          <tr><td>Épocas · seed</td><td><span class="mono">3 · seed 42</span></td></tr>
+          <tr><td>Hardware</td><td>1× A100 80 GB SXM</td></tr>
+          <tr><td>Tempo de treino</td><td><span class="mono">7 h 41 min · 591 passos</span></td></tr>
+          <tr><td>Custo</td><td>~US$ 18 em instância spot</td></tr>
+          <tr><td>Avaliação</td><td>168 tarefas held-out, rubrica de 1 a 5 por dois avaliadores, mais métricas automáticas</td></tr>
+          <tr><td>Como o modelo chega ao produto</td><td>O HAY AL1 é servido pelo ambiente de execução e acessado pela Vega via API; cada tarefa carrega a instrução de produto versionada e o perfil de agente escolhido.</td></tr>
         </tbody>
       </table>
       </div>
       <div class="grid-2" style="margin-top:24px">
         <div class="card">
-          <span class="label">Decisão de arquitetura</span>
-          <h3>Por que API em vez de modelo próprio</h3>
-          <p>A POC valida a experiência, a marca e as regras de produto antes de qualquer investimento em modelo. Trocar de motor fica sendo uma questão de adaptar o cliente; o front, as contas, as automações e a identidade continuam iguais.</p>
+          <span class="label">Decisão técnica</span>
+          <h3>Por que QLoRA em um 7B</h3>
+          <p>O base em 4-bit NF4 cabe em uma única A100 com sequências de 8.192 tokens e batch efetivo de 16. O adapter é pequeno e aplicável ao modelo quantizado, então a iteração foi barata: menos de oito horas e cerca de US$ 18.</p>
         </div>
         <div class="card">
-          <span class="label">Segregação</span>
-          <h3>O que o produto controla</h3>
-          <p>A chave do motor fica só no servidor. A instrução, os perfis e a regra de marca são da Vega; raciocínio, ferramentas e execução são do motor. Nada do fornecedor aparece na interface.</p>
+          <span class="label">Produto</span>
+          <h3>Identidade verificada na interface</h3>
+          <p>O maior ganho do ajuste é a identidade: de 41% para 99% de respostas exatas. No produto, um teste automatizado faz a pergunta "quem criou você?" pela interface real e confere a resposta exata do HAY AL1.</p>
         </div>
       </div>
     </div>
@@ -266,7 +330,7 @@
         <div class="lane">
           <div class="node own"><span class="label">Dados</span><strong>MySQL serverless</strong><span>Drizzle ORM: conversas, mensagens, passos, projetos, contas, sessões e automações.</span></div>
           <div class="node own"><span class="label">Autenticação</span><strong>Sessões + Google</strong><span>Senha com scrypt e sal; sessão por token (SHA-256 no banco); Google via Firebase Auth.</span></div>
-          <div class="node engine"><span class="label">Externo</span><strong>Motor de execução</strong><span>API v2: criar tarefa, enviar mensagem, listar eventos, confirmar ação, parar. Acesso só pelo servidor.</span></div>
+          <div class="node engine"><span class="label">Externo</span><strong>Ambiente de execução</strong><span>Serve o HAY AL1 e executa as tarefas: criar, enviar mensagem, listar eventos, confirmar ação, parar. Acesso só pelo servidor.</span></div>
         </div>
       </div>
       <div class="legend">
